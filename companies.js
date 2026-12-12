@@ -35,6 +35,8 @@ Spendflo, Toplyne, Zenduty, Middleware, DeepSource, Requestly, Hoppscotch, Charg
 Navan, Confluera, Tekion, Eightfold AI, Moveworks, Samsara, Motive, Verkada, Benchling, Intercom, Webflow, Zapier, Squarespace, Mixpanel, Amplitude, Segment, LaunchDarkly, Temporal, PlanetScale, Neon,
 Nagad, Zeotap, Lentra, Yubi, Vivriti Capital, Jar, Stable Money, Wint Wealth, Fampay, Kiwi, Scapia, Snapmint, ZestMoney, Axio, Smartworks, Awfis, WeWork India, BookMyShow, District, MagicPin,
 Rebel Foods, EatClub, Box8, Wakefit, Sleepyhead, boAt, Noise, Mamaearth, Sugar Cosmetics, Bewakoof, The Souled Store, Mensa Brands, GlobalBees, Apollo 24x7, Truemeds, Orange Health, Ultrahuman, Fittr, Sugar.fit,
-Leap Finance, Leverage Edu, Interview Vector, Skill-Lync, Coding Ninjas, GeeksforGeeks, AlmaBetter, Relevel, Tekion Corp, Turing, Crossover, BrightChamps
+Leap Finance, Leverage Edu, Interview Vector, Skill-Lync, Coding Ninjas, GeeksforGeeks, AlmaBetter, Relevel, Tekion Corp, Turing, Crossover, BrightChamps,
+Marvell, Lam Research, Applied Materials, KLA, GlobalFoundries, Silicon Labs, Microchip, Keysight, National Instruments, Zebra Technologies, Garmin, Motorola Solutions, Lumen, Ciena, F5, Citrix, OpenText, Informatica, Teradata, Cloudera,
+Pega, Appian, UiPath, Automation Anywhere, Celonis, Blue Yonder, Manhattan Associates, Kinaxis, Epicor, Infor, Guidewire, Duck Creek, Veeva, IQVIA, Optum, Cerner, athenahealth, Zeta Global, Epsilon, Criteo
 `;
 export default [...new Set(NAMES.split(',').map(s => s.trim()).filter(Boolean))];

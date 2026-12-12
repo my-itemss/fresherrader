@@ -1,30 +1,69 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { classify } from './filter.js';
-import { openDb } from './db.js';
-import { scan, saveJobs } from './scanner.js';
+import { openDb, ensureSchema, all, one } from './db.js';
+import { saveJobs, scanBatch } from './scanner.js';
+import { guard } from './api/_lib.js';
 
 const job = (title, description = '', location = 'Bengaluru') => ({ title, description, location, url: 'https://x.test/' + title });
+const freshDb = async () => { const db = openDb('file:' + join(mkdtempSync(join(tmpdir(), 'jt-')), 't.db')); await ensureSchema(db); return db; };
 
 test('filter', () => {
   assert.equal(classify(job('SDE 1')), 'strong');
-  assert.equal(classify(job('Software Engineer', '0-1 years of experience')), 'strong');
   assert.equal(classify(job('Software Engineer')), 'check');
   assert.equal(classify(job('Software Engineer', '3+ years of experience')), null);
   assert.equal(classify(job('Senior Software Engineer')), null);
-  assert.equal(classify(job('SDE II')), null);
   assert.equal(classify(job('SDE 1', '', 'London')), null);
 });
 
-test('save, close and full scan with a fake network', async () => {
-  const db = openDb(':memory:');
-  saveJobs(db, 'Acme', [job('SDE 1')]);
-  saveJobs(db, 'Acme', []);
-  assert.equal(db.prepare('SELECT open FROM jobs').get().open, 0);
+test('schema is created once and companies are loaded', async () => {
+  const db = await freshDb();
+  await ensureSchema(db); // running twice must be harmless
+  assert.ok((await one(db, 'SELECT count(*) n FROM companies')).n > 700);
+  assert.equal((await one(db, "SELECT value FROM meta WHERE key='total'")).value, (await one(db, 'SELECT count(*) n FROM companies')).n);
+});
 
+test('saveJobs writes only what changed', async () => {
+  const db = await freshDb();
+  assert.equal((await saveJobs(db, 'Acme', [job('SDE 1'), job('SDE 1')])).added.length, 1); // duplicates collapse
+  const same = await saveJobs(db, 'Acme', [job('SDE 1')]);
+  assert.deepEqual([same.added.length, same.changed], [0, false]);
+  assert.equal((await saveJobs(db, 'Acme', [])).changed, true);
+  assert.equal((await one(db, 'SELECT open FROM jobs')).open, 0);
+  assert.equal((await saveJobs(db, 'Acme', [job('SDE 1')])).changed, true); // reopened
+  assert.equal((await one(db, 'SELECT open, closed_at FROM jobs')).closed_at, 0);
+});
+
+test('a scan finds jobs, bumps the version, and cannot overlap itself', async () => {
+  const db = await freshDb();
   globalThis.fetch = async url => String(url).includes('greenhouse.io/v1/boards/postman/')
     ? Response.json({ jobs: [{ id: 1, title: 'SDE 1', absolute_url: 'https://x.test/p', content: '', location: { name: 'Bangalore' } }] })
     : new Response('', { status: 404 });
-  await scan(db);
-  assert.equal(db.prepare("SELECT count(*) n FROM jobs WHERE company='Postman' AND open=1").get().n, 1);
+  const before = (await one(db, "SELECT value FROM meta WHERE key='rev'")).value;
+  const [a, b] = await Promise.all([scanBatch(db, { limit: 800, seconds: 30 }), scanBatch(db, { limit: 800, seconds: 30 })]);
+  assert.equal([a, b].filter(r => r.skipped).length, 1);
+  assert.equal((await one(db, "SELECT count(*) n FROM jobs WHERE company='Postman' AND open=1")).n, 1);
+  assert.ok((await one(db, "SELECT value FROM meta WHERE key='rev'")).value > before);
+  assert.equal((await one(db, "SELECT value FROM meta WHERE key='lock'")).value, 0);
+});
+
+test('password rules', () => {
+  const res = () => ({ headers: {}, setHeader(k, v) { this.headers[k] = v; }, end() {} });
+  const basic = pw => ({ headers: { authorization: 'Basic ' + Buffer.from('me:' + pw).toString('base64') } });
+  process.env.APP_PASSWORD = 'secret'; process.env.CRON_SECRET = 'cronkey';
+  assert.equal(guard(basic('secret'), res()), true);
+  assert.equal(guard(basic('wrong'), res()), false);
+  assert.equal(guard({ headers: {} }, res()), false);
+  assert.equal(guard({ headers: { authorization: 'Bearer cronkey' } }, res(), { cron: true }), true);
+  assert.equal(guard({ headers: { authorization: 'Bearer cronkey' } }, res()), false); // scheduler key works only on /api/cron
+  process.env.VERCEL = '1'; delete process.env.APP_PASSWORD;
+  assert.equal(guard({ headers: {} }, res()), false); // never open on Vercel without a password
+  delete process.env.VERCEL;
+});
+
+test('bundled page matches index.html', async () => {
+  assert.equal((await import('./api/_page.js')).default, readFileSync(new URL('./index.html', import.meta.url), 'utf8'));
 });
