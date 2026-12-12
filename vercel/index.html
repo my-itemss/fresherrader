@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FresherRadar</title>
+<style>
+:root{color-scheme:light;--ink:#14171f;--muted:#737a88;--line:#e6e8ee;--accent:#4a32d4;--soft:#f3f4f7;--hero:#e4e6f4}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","SF Pro",system-ui,"Segoe UI",sans-serif;color:var(--ink);background:#fff}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px}
+.wrap{max-width:1200px;margin:auto;padding:0 24px}
+header{background:var(--hero);padding:18px 0 34px}
+nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.brand{font-size:21px;font-weight:800;color:var(--accent);margin-right:24px}
+nav button{border:0;background:none;color:var(--muted)}
+nav button.on{color:var(--ink);font-weight:700;box-shadow:inset 0 -3px var(--accent);border-radius:0}
+nav .right{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+h1{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro",system-ui,"Segoe UI",sans-serif;font-size:30px;margin:30px 0 16px}
+.search{display:flex;background:#fff;border-radius:40px;padding:8px;gap:8px}
+.search input,.search select{border:0;background:none;padding:12px 18px;min-width:0;flex:1}
+.search select{border-left:1px solid var(--line)}
+.primary{background:var(--accent);color:#fff;border:0;border-radius:32px;padding:12px 40px}
+#status{color:var(--muted);margin:12px 4px 0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:16px 0}
+.chips button{white-space:nowrap}
+.on.chip{background:var(--accent);color:#fff}
+main{padding-bottom:40px}
+aside{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;background:var(--soft);border-radius:14px;padding:14px;margin-bottom:16px}
+aside label{display:block;margin:6px 0}
+aside h3{font-size:13px;margin:0 0 6px}aside p{margin:6px 0 0}
+aside select,aside input[type=text]{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px}
+.stats{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.stat{background:var(--soft);border-radius:12px;padding:10px 18px}
+.stat b{display:block;font-size:20px}
+.job{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:14px;border-radius:14px}
+.job:hover{background:var(--soft)}
+.logo{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px}
+.job a{color:var(--ink);font-weight:700;text-decoration:none;font-size:15px}
+.job a:hover{color:var(--accent)}
+.logo img{width:36px;height:36px;object-fit:contain}
+.logo{border:1px solid var(--line)}
+.sub{color:var(--muted);overflow-wrap:anywhere}
+.tag{display:inline-block;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 8px;margin:5px 5px 0 0;font-size:12px}
+.job select{padding:6px;border:1px solid var(--line);border-radius:8px}
+.note{margin-top:6px;width:100%;max-width:420px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:transparent}
+.tag.target{background:var(--accent);color:#fff}
+[hidden]{display:none!important}
+.star.on{color:var(--accent);border-color:var(--accent)}
+#more{display:block;margin:16px auto}
+@media(max-width:760px){section{min-width:0}aside{min-width:0}.search{flex-direction:column;border-radius:18px}.search select{border:0;flex:none;width:100%}.search input{flex:none;width:100%}.job{grid-template-columns:44px minmax(0,1fr)}.wrap{padding:0 16px}}
+mark{background:#ffe58a;color:inherit;border-radius:3px;padding:0 1px}
+.hint,.count{color:var(--muted);margin:10px 4px 0;font-size:12px}
+.count{margin:0 0 8px 2px;font-size:13px}
+.tag.new{background:#16a34a;border-color:#16a34a;color:#fff}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;max-width:min(560px,90vw);cursor:pointer;box-shadow:0 8px 30px rgba(0,0,0,.25);z-index:10}
+.search:focus-within{box-shadow:0 0 0 3px rgba(74,50,212,.35)}
+.search input:focus{outline:none}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <nav>
+    <span class="brand">FresherRadar</span>
+    <button data-tab="jobs" class="on">Find jobs</button>
+    <button data-tab="saved">Saved</button>
+    <button data-tab="applied">Applications</button>
+    <button data-tab="closed">Closed</button>
+    <button data-tab="companies">Companies</button>
+    <span class="right"><button id="scan">Scan now</button><button id="alerts">Enable alerts</button><button id="csv">Export CSV</button></span>
+  </nav>
+  <h1>Find your first SDE role</h1>
+  <form class="search" id="form">
+    <input id="q" placeholder="Search as you type: backend, company:razorpay, loc:pune" aria-label="Search" autocomplete="off" spellcheck="false">
+    <select id="city" aria-label="City"><option value="">All of India</option></select>
+    <button class="primary">Search</button>
+  </form>
+  <p class="hint">Search updates as you type. Use "exact phrase", -exclude, company:name, title:word, loc:city. Press / to focus.</p>
+  <p id="status">Loading…</p>
+</div></header>
+<div class="wrap">
+  <div class="chips" id="chips"></div>
+  <main>
+    <aside>
+      <div>
+      <h3>My target companies</h3>
+      <input type="text" id="targets" placeholder="e.g. Google, Razorpay" aria-label="Target companies">
+      <label><input type="checkbox" id="onlyTargets"> Show only these</label>
+      </div>
+      <div>
+      <h3>Match</h3>
+      <label><input type="checkbox" name="match" value="strong"> Strong match</label>
+      <label><input type="checkbox" name="match" value="check"> Check experience</label>
+      </div>
+      <div>
+      <h3>Work mode</h3>
+      <label><input type="checkbox" name="mode" value="Remote"> Remote</label>
+      <label><input type="checkbox" name="mode" value="Hybrid"> Hybrid</label>
+      <label><input type="checkbox" name="mode" value="Not stated"> Not stated</label>
+      </div>
+      <div>
+      <h3>First found</h3>
+      <select id="age" aria-label="First found"><option value="0">Any time</option><option value="1">Last 24 hours</option><option value="3">Last 3 days</option><option value="7">Last 7 days</option></select>
+      </div>
+      <div>
+      <h3>Sort by</h3>
+      <select id="sort" aria-label="Sort by"><option value="new">Newest first</option><option value="relevance">Best match</option><option value="company">Company A–Z</option></select>
+      </div>
+      <div>
+      <h3>Hide companies</h3>
+      <input type="text" id="hide" placeholder="e.g. TCS, Wipro" aria-label="Hide companies">
+      <p><button id="reset">Reset filters</button></p>
+      </div>
+    </aside>
+    <section>
+      <div class="stats" id="stats"></div>
+      <p class="count" id="count" aria-live="polite"></p>
+      <div class="chips" id="board"></div>
+      <div id="list"></div>
+      <button id="more">Show more</button>
+    </section>
+  </main>
+</div>
+<div id="toast" hidden></div>
+<script>
+const $ = id => document.getElementById(id);
+const CITIES = { Bengaluru: /bengaluru|bangalore/i, Hyderabad: /hyderabad/i, Pune: /pune/i, Chennai: /chennai/i, Mumbai: /mumbai/i, 'Delhi NCR': /delhi|gurgaon|gurugram|noida/i, Kolkata: /kolkata/i, Ahmedabad: /ahmedabad/i };
+const CHIPS = ['SDE', 'Backend', 'Frontend', 'Full stack', 'Android', 'iOS', 'Graduate', 'Associate', 'Platform'];
+const STAGES = ['', 'Applied', 'Assessment', 'Interview', 'Offer', 'Rejected'];
+// Companies with no job feed: link straight to their own careers search.
+const CAREERS = {
+  Google: 'https://www.google.com/about/careers/applications/jobs/results?location=India&q=software%20engineer&target_level=EARLY',
+  Apple: 'https://jobs.apple.com/en-in/search?location=india-INDIA&search=software%20engineer',
+  Meta: 'https://www.metacareers.com/jobs',
+  Microsoft: 'https://jobs.careers.microsoft.com/global/en/search?lc=India&q=software%20engineer&exp=Students%20and%20graduates',
+  Amazon: 'https://www.amazon.jobs/en/search?base_query=software+development+engineer&loc_query=India',
+  TCS: 'https://www.tcs.com/careers', Infosys: 'https://career.infosys.com/', Wipro: 'https://careers.wipro.com/' };
+let stageFilter = '', jobs = [], data = { companies: [] }, tab = 'jobs', chip = '', limit = 50, shown = [];
+let known = null, loadedRev = null, lastFinished = null, targets = [], terms = [], dirty = false, raf = 0, es;
+
+const el = (tag, text = '', props = {}) => Object.assign(document.createElement(tag), { textContent: text, ...props });
+const safe = href => /^https?:/.test(href) ? href : '#';
+const mode = j => /remote/i.test(j.title + ' ' + j.location) ? 'Remote' : /hybrid/i.test(j.title + ' ' + j.location) ? 'Hybrid' : 'Not stated';
+const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+const checked = name => [...document.querySelectorAll(`[name=${name}]:checked`)].map(i => i.value);
+const store = { get(k) { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const names = id => $(id).value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+
+// Lowercase search text is prepared once per job, not once per keystroke.
+function index(list) {
+  for (const j of list) {
+    j._t = j.title.toLowerCase(); j._c = j.company.toLowerCase(); j._l = j.location.toLowerCase();
+    j._h = `${j._t} ${j._c} ${j._l}`; j._n = norm(j.title);
+  }
+  return list;
+}
+function parseQuery(text) {
+  const q = { terms: [], not: [], fields: [] };
+  for (const m of text.toLowerCase().matchAll(/(-?)(?:(company|title|loc):)?(?:"([^"]+)"|(\S+))/g)) {
+    const [, neg, field, quoted, word] = m, value = quoted || word;
+    if (!value) continue;
+    if (neg) q.not.push(value); else if (field) q.fields.push([field, value]); else q.terms.push(value);
+  }
+  return q;
+}
+const FIELD = { company: '_c', title: '_t', loc: '_l' };
+const matches = (j, q) => q.terms.every(t => j._h.includes(t)) && !q.not.some(t => j._h.includes(t)) && q.fields.every(([f, v]) => j[FIELD[f]].includes(v));
+function mark(text, list) {
+  const t = list.filter(Boolean);
+  if (!t.length) return document.createTextNode(text);
+  const re = new RegExp('(' + t.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'ig');
+  const frag = document.createDocumentFragment();
+  text.split(re).forEach((part, i) => frag.append(i % 2 ? el('mark', part) : part));
+  return frag;
+}
+
+function filtered() {
+  const q = parseQuery($('q').value), city = CITIES[$('city').value], age = +$('age').value * 86400000;
+  const match = checked('match'), modes = checked('mode'), hidden = names('hide'), only = $('onlyTargets').checked, now = Date.now();
+  targets = names('targets');
+  terms = [...q.terms, ...q.fields.map(f => f[1])];
+  const wanted = tab === 'closed' ? j => !j.open : tab === 'saved' ? j => j.saved
+    : tab === 'applied' ? j => j.stage && (!stageFilter || j.stage === stageFilter) : j => j.open;
+  const list = jobs.filter(j => wanted(j) && matches(j, q) &&
+    (!chip || j._n.includes(norm(chip))) &&
+    (!city || city.test(j.location)) &&
+    (!age || now - j.first_seen < age) &&
+    (!match.length || match.includes(j.match)) &&
+    (!modes.length || modes.includes(mode(j))) &&
+    !hidden.includes(j._c) && (!only || targets.includes(j._c)));
+  const sort = $('sort').value;
+  if (sort === 'company') return list.sort((a, b) => a.company.localeCompare(b.company));
+  if (sort === 'relevance' && q.terms.length) {
+    for (const j of list) j._s = q.terms.reduce((n, t) => n + (j._t.includes(t) ? 3 : j._c.includes(t) ? 2 : 1), 0);
+    return list.sort((a, b) => b._s - a._s || b.first_seen - a.first_seen);
+  }
+  return list.sort((a, b) => b.first_seen - a.first_seen);
+}
+function ago(t) {
+  const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} d ago`;
+}
+// Websites that differ from "name.com". Add a line here if a logo is wrong or missing.
+const DOMAINS = { 'Razorpay': 'razorpay.com', 'Zoho': 'zoho.com', 'Zerodha': 'zerodha.com', 'Groww': 'groww.in', 'CRED': 'cred.club', 'Meesho': 'meesho.com',
+  'Postman': 'postman.com', 'Atlassian': 'atlassian.com', 'Twitter': 'x.com', 'Block': 'block.xyz', 'Linear': 'linear.app', 'Notion': 'notion.so', 'Zoom': 'zoom.us',
+  'TCS': 'tcs.com', 'HCLTech': 'hcltech.com', 'JPMorgan Chase': 'jpmorganchase.com', 'D. E. Shaw': 'deshaw.com', 'Walmart Global Tech': 'walmart.com',
+  'Palo Alto Networks': 'paloaltonetworks.com', 'Naukri': 'naukri.com', 'Info Edge': 'infoedge.in', 'Urban Company': 'urbancompany.com' };
+const domain = name => DOMAINS[name] || (/\.(com|ai|in|io)$/i.test(name) ? name.toLowerCase().replace(/\s/g, '') : norm(name) + '.com');
+function logo(name) {
+  const hue = [...name].reduce((n, c) => n + c.charCodeAt(0) * 7, 0) % 360;
+  const d = el('div', name[0].toUpperCase(), { className: 'logo' });
+  d.style.background = `hsl(${hue} 50% 42%)`;
+  const host = encodeURIComponent(domain(name));
+  // Try each icon service in turn. Google returns a 16px placeholder when it has no icon.
+  const tries = [[`https://www.google.com/s2/favicons?sz=128&domain=${host}`, 17], [`https://icons.duckduckgo.com/ip3/${host}.ico`, 1]];
+  const next = () => {
+    const t = tries.shift();
+    if (!t) return; // none worked: keep the letter
+    const img = el('img', '', { alt: '', referrerPolicy: 'no-referrer' }); // not lazy: it is not on the page until it loads
+    img.onload = () => { if (img.naturalWidth >= t[1]) { d.style.background = '#fff'; d.replaceChildren(img); } else next(); };
+    img.onerror = next;
+    img.src = t[0];
+  };
+  next();
+  return d;
+}
+async function post(action, params) {
+  document.activeElement?.blur();
+  await fetch(`/api/act?${new URLSearchParams({ action, ...params })}`, { method: 'POST', headers: { 'x-tracker': '1' } });
+  load();
+}
+function jobRow(j) {
+  const r = el('div', '', { className: 'job' }), info = el('div');
+  const title = el('a', '', { href: safe(j.url), target: '_blank', rel: 'noopener' });
+  title.append(mark(j.title, terms));
+  const sub = el('div', '', { className: 'sub' });
+  sub.append(mark(j.company, terms), ' · ', mark(j.location, terms), ` · found ${ago(j.first_seen)}`);
+  info.append(title, sub, ...[Date.now() - j.first_seen < 900000 ? 'New' : '', j.match === 'strong' ? 'Strong match' : 'Check experience', mode(j) === 'Not stated' ? '' : mode(j), j.open ? '' : 'No longer listed']
+    .filter(Boolean).map(t => el('span', t, { className: 'tag' + (t === 'New' ? ' new' : '') })));
+  if (targets.includes(j._c)) info.append(el('span', 'Target company', { className: 'tag target' }));
+  if (tab === 'applied') {
+    const note = el('input', '', { className: 'note', value: j.note, maxLength: 500, placeholder: 'Add a note: referral, test date, recruiter…', ariaLabel: 'Note' });
+    note.onchange = () => post('note', { url: j.url, note: note.value });
+    info.append(el('br'), note);
+  }
+  const stage = el('select', '', { ariaLabel: 'Application stage' });
+  stage.append(...STAGES.map(s => el('option', s || 'Not applied', { value: s })));
+  stage.value = j.stage;
+  stage.onchange = () => post('stage', { url: j.url, stage: stage.value });
+  const star = el('button', j.saved ? '★ Saved' : '☆ Save', { className: 'star' + (j.saved ? ' on' : '') });
+  star.onclick = () => post('save', { url: j.url });
+  r.append(logo(j.company), info, stage, star);
+  return r;
+}
+function companyRow(c) {
+  const auto = c.ats && c.ats !== 'none', r = el('div', '', { className: 'job' }), info = el('div');
+  const note = !c.ats ? 'Not checked yet' : auto ? `Automatic: ${c.ats} / ${c.slug || ''}${c.error ? ' (error: ' + c.error + ')' : ''}` : 'Manual: no supported job board found';
+  const name = el('b'); name.append(mark(c.name, terms));
+  info.append(name, el('div', note, { className: 'sub' }));
+  r.append(logo(c.name), info, el('a', CAREERS[c.name] ? 'Open careers page' : 'Search careers', { target: '_blank', rel: 'noopener',
+    href: CAREERS[c.name] || 'https://www.google.com/search?q=' + encodeURIComponent(c.name + ' careers India software engineer fresher') }));
+  return r;
+}
+function render() {
+  const companies = tab === 'companies';
+  if (companies) {
+    const q = parseQuery($('q').value);
+    terms = q.terms;
+    shown = data.companies.filter(c => q.terms.every(t => c.name.toLowerCase().includes(t)));
+  } else shown = filtered();
+  const rows = shown.slice(0, limit).map(companies ? companyRow : jobRow);
+  $('list').replaceChildren(...(rows.length ? rows : [el('p', companies && !data.companies.length ? 'Loading…' : 'Nothing matches. Loosen a filter or clear the search.', { className: 'sub' })]));
+  $('count').textContent = `${shown.length.toLocaleString()} ${companies ? 'companies' : shown.length === 1 ? 'job' : 'jobs'} match`;
+  $('board').hidden = tab !== 'applied';
+  $('board').replaceChildren(...STAGES.slice(1).map(s => {
+    const b = el('button', `${s} (${jobs.filter(j => j.stage === s).length})`, { className: stageFilter === s ? 'chip on' : '' });
+    b.onclick = () => { stageFilter = stageFilter === s ? '' : s; render(); };
+    return b;
+  }));
+  $('more').hidden = shown.length <= limit;
+  let open = 0, fresh = 0, saved = 0, applied = 0;
+  const day = Date.now() - 86400000;
+  for (const j of jobs) { if (j.open) { open++; if (j.first_seen > day) fresh++; } if (j.saved) saved++; if (j.stage) applied++; }
+  $('stats').replaceChildren(...[['Open jobs', open], ['New in 24h', fresh], ['Saved', saved], ['Applications', applied]]
+    .map(([label, n]) => { const s = el('div', label, { className: 'stat' }); s.prepend(el('b', n)); return s; }));
+}
+// Add the next page of rows without rebuilding the ones already shown.
+function more() {
+  const from = limit; limit += 50;
+  $('list').append(...shown.slice(from, limit).map(tab === 'companies' ? companyRow : jobRow));
+  $('more').hidden = shown.length <= limit;
+  requestAnimationFrame(() => { if (!$('more').hidden && $('more').getBoundingClientRect().top < innerHeight + 400) more(); });
+}
+const editing = () => ['Application stage', 'Note'].includes(document.activeElement?.ariaLabel);
+const draw = () => { if (editing()) dirty = true; else render(); };
+const redraw = () => { limit = 50; store.set('hide', $('hide').value); store.set('targets', $('targets').value); render(); };
+// Typing redraws at most once per screen refresh.
+const soon = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(redraw); };
+
+async function load() {
+  try {
+    const r = await fetch('/api/jobs');
+    loadedRev = r.headers.get('x-rev');
+    jobs = index(await r.json());
+    // Anything not seen before on this page is a new job.
+    const fresh = known ? jobs.filter(j => j.open && !known.has(j.url)) : [];
+    known = new Set(jobs.map(j => j.url));
+    draw();
+    if (fresh.length) announce(fresh);
+  } catch { $('status').textContent = 'Cannot reach the server. Is it running?'; }
+}
+async function loadCompanies() {
+  data = await (await fetch('/api/companies')).json();
+}
+function setTab(name) {
+  tab = name; limit = 50;
+  document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x.dataset.tab === name));
+  if (name === 'companies') loadCompanies().then(render); else render();
+  if (name === 'companies') render();
+}
+function showStatus(m) {
+  $('status').textContent = `${m.auto} of ${m.total} companies scanned automatically · ` +
+    (m.finishedAt ? `last scan ${new Date(m.finishedAt).toLocaleTimeString()} (${m.checked} companies)` : 'waiting for the first scan') + ' · checks for updates every 20 s';
+}
+function announce(list) {
+  const text = `${list.length} new job${list.length > 1 ? 's' : ''} · ${list.slice(0, 3).map(j => `${j.company}: ${j.title}`).join(' · ')}`;
+  $('toast').textContent = text + ' (click to view)';
+  $('toast').hidden = false;
+  clearTimeout(announce.t);
+  announce.t = setTimeout(() => { $('toast').hidden = true; }, 12000);
+  if (window.Notification?.permission === 'granted') new Notification(text);
+}
+// One tiny request every 20 seconds; the job list is fetched only when something changed.
+async function poll() {
+  try {
+    const m = await (await fetch('/api/status')).json();
+    if (m.error) throw new Error(m.error);
+    showStatus(m);
+    if (String(m.rev) !== loadedRev) await load();
+    if (m.finishedAt !== lastFinished) { lastFinished = m.finishedAt; if (tab === 'companies') loadCompanies().then(draw); }
+  } catch { $('status').textContent = 'Cannot reach the server.'; }
+}
+
+$('city').append(...Object.keys(CITIES).map(c => el('option', c)));
+$('chips').append(...CHIPS.map(name => {
+  const b = el('button', name);
+  b.onclick = () => {
+    chip = chip === name ? '' : name;
+    for (const x of $('chips').children) x.className = x.textContent === chip ? 'chip on' : '';
+    redraw();
+  };
+  return b;
+}));
+for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => setTab(b.dataset.tab);
+$('form').onsubmit = e => { e.preventDefault(); redraw(); };
+for (const i of document.querySelectorAll('#q,#city,#hide,#targets,aside input,aside select')) i.addEventListener('input', soon);
+$('reset').onclick = () => {
+  $('form').reset();
+  document.querySelectorAll('aside input').forEach(i => { i.checked = false; if (i.id === 'hide') i.value = ''; });
+  $('age').value = '0'; $('sort').value = 'new'; chip = '';
+  for (const x of $('chips').children) x.className = '';
+  redraw();
+};
+$('more').onclick = more;
+new IntersectionObserver(e => { if (e[0].isIntersecting && !$('more').hidden) more(); }, { rootMargin: '400px' }).observe($('more'));
+document.addEventListener('focusout', () => { if (dirty) setTimeout(() => { if (!editing()) { dirty = false; render(); } }); });
+document.addEventListener('keydown', e => {
+  const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName);
+  if (e.key === '/' && !typing) { e.preventDefault(); $('q').focus(); }
+  if (e.key === 'Escape' && document.activeElement === $('q')) { $('q').value = ''; redraw(); }
+});
+$('toast').onclick = () => { $('toast').hidden = true; $('sort').value = 'new'; setTab('jobs'); scrollTo({ top: 0, behavior: 'smooth' }); };
+$('scan').onclick = async () => {
+  $('scan').textContent = 'Scanning…';
+  await fetch('/api/act?action=scan', { method: 'POST', headers: { 'x-tracker': '1' } }).catch(() => {});
+  $('scan').textContent = 'Scan now';
+  poll();
+};
+$('alerts').onclick = async () => { $('alerts').textContent = window.Notification && await Notification.requestPermission() === 'granted' ? 'Alerts on' : 'Alerts blocked'; };
+$('csv').onclick = () => {
+  const cell = v => `"${String(v ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+  const rows = [['Company', 'Title', 'Location', 'Stage', 'URL'], ...filtered().map(j => [j.company, j.title, j.location, j.stage, j.url])];
+  const a = el('a', '', { href: URL.createObjectURL(new Blob([rows.map(r => r.map(cell).join(',')).join('\n')], { type: 'text/csv' })), download: 'jobs.csv' });
+  a.click();
+};
+$('hide').value = store.get('hide');
+$('targets').value = store.get('targets');
+load().then(poll);
+setInterval(() => { if (!document.hidden) poll(); }, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+</script>
+</body>
+</html>

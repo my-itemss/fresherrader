@@ -1,0 +1,7 @@
+{
+  "name": "sde1-job-tracker",
+  "version": "1.0.0",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": { "start": "node server.js", "test": "node --test", "check": "node check.js" }
+}

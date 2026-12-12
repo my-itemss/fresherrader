@@ -76,7 +76,7 @@ mark{background:#ffe58a;color:inherit;border-radius:3px;padding:0 1px}
     <select id="city" aria-label="City"><option value="">All of India</option></select>
     <button class="primary">Search</button>
   </form>
-  <p class="hint">Search updates as you type. Use "exact phrase", -exclude, company:name, title:word, loc:city. Press / to focus.</p>
+  <p class="hint">Search updates live. Use "exact phrase", -exclude, company:name, title:word, loc:city. Press / to focus.</p>
   <p id="status">Loading…</p>
 </div></header>
 <div class="wrap">
@@ -137,7 +137,7 @@ const CAREERS = {
   Amazon: 'https://www.amazon.jobs/en/search?base_query=software+development+engineer&loc_query=India',
   TCS: 'https://www.tcs.com/careers', Infosys: 'https://career.infosys.com/', Wipro: 'https://careers.wipro.com/' };
 let stageFilter = '', jobs = [], data = { companies: [] }, tab = 'jobs', chip = '', limit = 50, shown = [];
-let known = null, loadedRev = null, lastFinished = null, targets = [], terms = [], dirty = false, raf = 0, es;
+let loadedRev = null, lastFinished = null, targets = [], terms = [], dirty = false, raf = 0, es;
 
 const el = (tag, text = '', props = {}) => Object.assign(document.createElement(tag), { textContent: text, ...props });
 const safe = href => /^https?:/.test(href) ? href : '#';
@@ -211,15 +211,23 @@ function logo(name) {
   const hue = [...name].reduce((n, c) => n + c.charCodeAt(0) * 7, 0) % 360;
   const d = el('div', name[0].toUpperCase(), { className: 'logo' });
   d.style.background = `hsl(${hue} 50% 42%)`;
-  const img = el('img', '', { alt: '', referrerPolicy: 'no-referrer', loading: 'lazy' });
-  // A 16px result is the icon service's blank placeholder, so keep the letter.
-  img.onload = () => { if (img.naturalWidth > 16) { d.style.background = '#fff'; d.replaceChildren(img); } };
-  img.src = `https://www.google.com/s2/favicons?sz=128&domain=${encodeURIComponent(domain(name))}`;
+  const host = encodeURIComponent(domain(name));
+  // Try each icon service in turn. Google returns a 16px placeholder when it has no icon.
+  const tries = [[`https://www.google.com/s2/favicons?sz=128&domain=${host}`, 17], [`https://icons.duckduckgo.com/ip3/${host}.ico`, 1]];
+  const next = () => {
+    const t = tries.shift();
+    if (!t) return; // none worked: keep the letter
+    const img = el('img', '', { alt: '', referrerPolicy: 'no-referrer' }); // not lazy: it is not on the page until it loads
+    img.onload = () => { if (img.naturalWidth >= t[1]) { d.style.background = '#fff'; d.replaceChildren(img); } else next(); };
+    img.onerror = next;
+    img.src = t[0];
+  };
+  next();
   return d;
 }
-async function post(action, params) {
+async function post(path, params) {
   document.activeElement?.blur();
-  await fetch(`/api/act?${new URLSearchParams({ action, ...params })}`, { method: 'POST', headers: { 'x-tracker': '1' } });
+  await fetch(`${path}?${new URLSearchParams(params)}`, { method: 'POST', headers: { 'x-tracker': '1' } });
   load();
 }
 function jobRow(j) {
@@ -233,15 +241,15 @@ function jobRow(j) {
   if (targets.includes(j._c)) info.append(el('span', 'Target company', { className: 'tag target' }));
   if (tab === 'applied') {
     const note = el('input', '', { className: 'note', value: j.note, maxLength: 500, placeholder: 'Add a note: referral, test date, recruiter…', ariaLabel: 'Note' });
-    note.onchange = () => post('note', { url: j.url, note: note.value });
+    note.onchange = () => post('/api/note', { url: j.url, note: note.value });
     info.append(el('br'), note);
   }
   const stage = el('select', '', { ariaLabel: 'Application stage' });
   stage.append(...STAGES.map(s => el('option', s || 'Not applied', { value: s })));
   stage.value = j.stage;
-  stage.onchange = () => post('stage', { url: j.url, stage: stage.value });
+  stage.onchange = () => post('/api/stage', { url: j.url, stage: stage.value });
   const star = el('button', j.saved ? '★ Saved' : '☆ Save', { className: 'star' + (j.saved ? ' on' : '') });
-  star.onclick = () => post('save', { url: j.url });
+  star.onclick = () => post('/api/save', { url: j.url });
   r.append(logo(j.company), info, stage, star);
   return r;
 }
@@ -295,11 +303,7 @@ async function load() {
     const r = await fetch('/api/jobs');
     loadedRev = r.headers.get('x-rev');
     jobs = index(await r.json());
-    // Anything not seen before on this page is a new job.
-    const fresh = known ? jobs.filter(j => j.open && !known.has(j.url)) : [];
-    known = new Set(jobs.map(j => j.url));
     draw();
-    if (fresh.length) announce(fresh);
   } catch { $('status').textContent = 'Cannot reach the server. Is it running?'; }
 }
 async function loadCompanies() {
@@ -312,26 +316,30 @@ function setTab(name) {
   if (name === 'companies') render();
 }
 function showStatus(m) {
-  $('status').textContent = `${m.auto} of ${m.total} companies scanned automatically · ` +
-    (m.finishedAt ? `last scan ${new Date(m.finishedAt).toLocaleTimeString()} (${m.checked} companies)` : 'waiting for the first scan') + ' · checks for updates every 20 s';
+  const s = m.status || {};
+  $('status').textContent = `● Live · ${m.auto} of ${m.total} companies scanned automatically · ` +
+    (s.running ? `scanning ${s.done}/${s.total}` : s.finishedAt ? 'last scan ' + new Date(s.finishedAt).toLocaleTimeString() : 'starting…');
 }
-function announce(list) {
-  const text = `${list.length} new job${list.length > 1 ? 's' : ''} · ${list.slice(0, 3).map(j => `${j.company}: ${j.title}`).join(' · ')}`;
+function announce(m) {
+  const list = m.added.slice(0, 3).map(j => `${j.company}: ${j.title}`);
+  const text = `${m.addedCount} new job${m.addedCount > 1 ? 's' : ''} · ${list.join(' · ')}`;
   $('toast').textContent = text + ' (click to view)';
   $('toast').hidden = false;
   clearTimeout(announce.t);
   announce.t = setTimeout(() => { $('toast').hidden = true; }, 12000);
   if (window.Notification?.permission === 'granted') new Notification(text);
 }
-// One tiny request every 20 seconds; the job list is fetched only when something changed.
-async function poll() {
-  try {
-    const m = await (await fetch('/api/status')).json();
-    if (m.error) throw new Error(m.error);
+function connect() {
+  es = new EventSource('/api/events'); // reconnects by itself if the connection drops
+  es.onmessage = e => {
+    const m = JSON.parse(e.data);
     showStatus(m);
-    if (String(m.rev) !== loadedRev) await load();
-    if (m.finishedAt !== lastFinished) { lastFinished = m.finishedAt; if (tab === 'companies') loadCompanies().then(draw); }
-  } catch { $('status').textContent = 'Cannot reach the server.'; }
+    const fetched = String(m.rev) === loadedRev ? Promise.resolve() : load();
+    if (m.addedCount) fetched.then(() => announce(m));
+    const done = m.status?.finishedAt;
+    if (done !== lastFinished) { lastFinished = done; if (tab === 'companies') loadCompanies().then(draw); }
+  };
+  es.onerror = () => { $('status').textContent = 'Reconnecting…'; };
 }
 
 $('city').append(...Object.keys(CITIES).map(c => el('option', c)));
@@ -364,10 +372,9 @@ document.addEventListener('keydown', e => {
 });
 $('toast').onclick = () => { $('toast').hidden = true; $('sort').value = 'new'; setTab('jobs'); scrollTo({ top: 0, behavior: 'smooth' }); };
 $('scan').onclick = async () => {
+  await fetch('/api/scan', { method: 'POST', headers: { 'x-tracker': '1' } });
   $('scan').textContent = 'Scanning…';
-  await fetch('/api/act?action=scan', { method: 'POST', headers: { 'x-tracker': '1' } }).catch(() => {});
-  $('scan').textContent = 'Scan now';
-  poll();
+  setTimeout(() => { $('scan').textContent = 'Scan now'; }, 4000);
 };
 $('alerts').onclick = async () => { $('alerts').textContent = window.Notification && await Notification.requestPermission() === 'granted' ? 'Alerts on' : 'Alerts blocked'; };
 $('csv').onclick = () => {
@@ -378,9 +385,10 @@ $('csv').onclick = () => {
 };
 $('hide').value = store.get('hide');
 $('targets').value = store.get('targets');
-load().then(poll);
-setInterval(() => { if (!document.hidden) poll(); }, 20000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+load();
+connect();
+// Safety net in case the live connection is down.
+setInterval(() => { if (es.readyState !== 1) load(); }, 60000);
 </script>
 </body>
 </html>
