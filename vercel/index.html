@@ -57,6 +57,45 @@ mark{background:#ffe58a;color:inherit;border-radius:3px;padding:0 1px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;max-width:min(560px,90vw);cursor:pointer;box-shadow:0 8px 30px rgba(0,0,0,.25);z-index:10}
 .search:focus-within{box-shadow:0 0 0 3px rgba(74,50,212,.35)}
 .search input:focus{outline:none}
+
+/* Folder upload, ported from the React/styled-components version */
+.uploader .container{--transition:350ms;--folder-W:120px;--folder-H:80px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:10px;background:linear-gradient(135deg,#6dd5ed,#2193b0);border-radius:15px;box-shadow:0 15px 30px rgba(0,0,0,.2);height:calc(var(--folder-H)*1.7);position:relative;width:260px;max-width:100%;margin-top:64px}
+.uploader .container.drag{outline:3px dashed #fff;outline-offset:-8px}
+.uploader .folder{position:absolute;top:-20px;left:calc(50% - 60px);animation:float 2.5s infinite ease-in-out;transition:transform var(--transition) ease}
+.uploader .folder:hover{transform:scale(1.05)}
+.uploader .folder .front-side,.uploader .folder .back-side{position:absolute;transition:transform var(--transition);transform-origin:bottom center}
+.uploader .folder .back-side::before,.uploader .folder .back-side::after{content:"";display:block;background-color:#fff;opacity:.5;z-index:0;width:var(--folder-W);height:var(--folder-H);position:absolute;transform-origin:bottom center;border-radius:15px;transition:transform 350ms}
+.uploader .container:hover .back-side::before{transform:rotateX(-5deg) skewX(5deg)}
+.uploader .container:hover .back-side::after{transform:rotateX(-15deg) skewX(12deg)}
+.uploader .folder .front-side{z-index:1}
+.uploader .container:hover .front-side{transform:rotateX(-40deg) skewX(15deg)}
+.uploader .folder .tip{background:linear-gradient(135deg,#ff9a56,#ff6f56);width:80px;height:20px;border-radius:12px 12px 0 0;box-shadow:0 5px 15px rgba(0,0,0,.2);position:absolute;top:-10px;z-index:2}
+.uploader .folder .cover{background:linear-gradient(135deg,#ffe563,#ffc663);width:var(--folder-W);height:var(--folder-H);box-shadow:0 15px 30px rgba(0,0,0,.3);border-radius:10px}
+.uploader .custom-file-upload{font-size:1.1em;color:#fff;text-align:center;background:rgba(255,255,255,.2);border-radius:10px;box-shadow:0 10px 20px rgba(0,0,0,.1);cursor:pointer;transition:background var(--transition) ease;display:inline-block;width:100%;padding:10px 20px;position:relative}
+.uploader .custom-file-upload:hover{background:rgba(255,255,255,.4)}
+.uploader .custom-file-upload input[type=file]{display:none}
+@keyframes float{0%{transform:translateY(0)}50%{transform:translateY(-20px)}100%{transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.uploader .folder{animation:none}}
+/* Profile page */
+#profilePanel{padding-top:20px;padding-bottom:50px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.pcard{background:var(--soft);border-radius:14px;padding:18px}.pcard.wide{grid-column:1/-1}
+.pcard h2{font-size:15px;margin:0 0 10px}.pcard h2:not(:first-child){margin-top:18px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.fields label{display:block;font-size:12px;color:var(--muted)}
+.fields input,.pcard textarea,.pcard select{display:block;width:100%;margin-top:4px;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.pcard textarea{min-height:110px;font:inherit}
+.chipbox{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chipbox button{padding:4px 10px;font-size:13px}.chipbox button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.pcard .sub{margin:8px 0 0;font-size:12px}
+code{background:#fff;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:12px}
+/* Fit and apply */
+.tag.fit{font-weight:700;color:#fff;border:0}.tag.fit.hi{background:#16a34a}.tag.fit.mid{background:#d97706}.tag.fit.lo{background:#9ca3af}
+.tag.ok{background:#e8f6ec;border-color:#bfe3c9}.tag.q{background:#eef0ff;border-color:#c9ceff}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+button.queued{background:#eef0ff;border-color:var(--accent);color:var(--accent)}
+.helpbox{background:#eef0ff;border-radius:12px;padding:12px 16px;margin-bottom:12px;font-size:13px}
+@media(max-width:760px){.actions{grid-column:1/-1;justify-content:flex-start}}
 </style>
 </head>
 <body>
@@ -66,6 +105,8 @@ mark{background:#ffe58a;color:inherit;border-radius:3px;padding:0 1px}
     <button data-tab="jobs" class="on">Find jobs</button>
     <button data-tab="saved">Saved</button>
     <button data-tab="applied">Applications</button>
+    <button data-tab="queue">Apply queue</button>
+    <button data-tab="profile">Resume</button>
     <button data-tab="closed">Closed</button>
     <button data-tab="companies">Companies</button>
     <span class="right"><button id="scan">Scan now</button><button id="alerts">Enable alerts</button><button id="csv">Export CSV</button></span>
@@ -79,7 +120,7 @@ mark{background:#ffe58a;color:inherit;border-radius:3px;padding:0 1px}
   <p class="hint">Search updates as you type. Use "exact phrase", -exclude, company:name, title:word, loc:city. Press / to focus.</p>
   <p id="status">Loading…</p>
 </div></header>
-<div class="wrap">
+<div class="wrap" id="jobsArea">
   <div class="chips" id="chips"></div>
   <main>
     <aside>
@@ -104,8 +145,12 @@ mark{background:#ffe58a;color:inherit;border-radius:3px;padding:0 1px}
       <select id="age" aria-label="First found"><option value="0">Any time</option><option value="1">Last 24 hours</option><option value="3">Last 3 days</option><option value="7">Last 7 days</option></select>
       </div>
       <div>
+      <h3>Minimum fit</h3>
+      <select id="minfit" aria-label="Minimum fit"><option value="0">Any</option><option value="50">50% and up</option><option value="60">60% and up</option><option value="70">70% and up</option><option value="80">80% and up</option></select>
+      </div>
+      <div>
       <h3>Sort by</h3>
-      <select id="sort" aria-label="Sort by"><option value="new">Newest first</option><option value="relevance">Best match</option><option value="company">Company A–Z</option></select>
+      <select id="sort" aria-label="Sort by"><option value="new">Newest first</option><option value="fit">Best fit for me</option><option value="relevance">Best match for search</option><option value="company">Company A–Z</option></select>
       </div>
       <div>
       <h3>Hide companies</h3>
@@ -115,6 +160,7 @@ mark{background:#ffe58a;color:inherit;border-radius:3px;padding:0 1px}
     </aside>
     <section>
       <div class="stats" id="stats"></div>
+      <div class="helpbox" id="queueHelp" hidden>These jobs wait for the <b>apply helper</b> on your computer. It opens each one, fills the form from your profile and attaches your resume, then <b>stops</b>. You check everything and press Submit yourself. Filling forms is done by the <b>Apply Helper</b> desktop app, which runs on your computer with its own job list and queue.</div>
       <p class="count" id="count" aria-live="polite"></p>
       <div class="chips" id="board"></div>
       <div id="list"></div>
@@ -122,11 +168,40 @@ mark{background:#ffe58a;color:inherit;border-radius:3px;padding:0 1px}
     </section>
   </main>
 </div>
+<div class="wrap" id="profilePanel" hidden>
+  <div class="pgrid">
+    <div class="pcard">
+      <h2>Your resume</h2>
+      <div class="uploader"><div class="container" id="drop">
+        <div class="folder"><div class="front-side"><div class="tip"></div><div class="cover"></div></div><div class="back-side cover"></div></div>
+        <label class="custom-file-upload"><input class="title" type="file" id="resumeFile" accept=".pdf,.docx,.txt"><span id="fileLabel">Choose a file</span></label>
+      </div></div>
+      <p class="sub" id="resumeInfo">No resume yet. Upload a PDF, DOCX or TXT (up to 3 MB), or drop it on the folder.</p>
+      <p class="sub">Skills and contact details are read with plain keyword rules, no AI. Check and edit them here. The file is stored in your own database so the apply helper can attach it.</p>
+    </div>
+    <div class="pcard"><h2>Contact details</h2><div class="fields" id="pfFields"></div></div>
+    <div class="pcard wide"><h2>Skills found (used to score jobs)</h2><div class="chipbox" id="skillChips"></div>
+      <input id="skillAdd" placeholder="Add skills, separated by commas, then press Enter" aria-label="Add skills" style="padding:8px;border:1px solid var(--line);border-radius:8px;width:100%;max-width:420px"></div>
+    <div class="pcard"><h2>Roles I want</h2><div class="chipbox" id="roleChips"></div><h2>Cities I prefer</h2><div class="chipbox" id="cityChips"></div><p class="sub">Leave cities empty for all of India.</p></div>
+    <div class="pcard"><h2>Answers to common questions</h2><div class="fields" id="pfAnswers"></div><p class="sub">The helper uses these to fill typical form questions. Anything it cannot answer is left blank for you.</p></div>
+    <div class="pcard wide"><h2>Applying</h2>
+      <div class="fields">
+        <label>Automatically add to the apply queue when fit is at least<select id="pfAuto"><option value="0">Never (I choose)</option><option value="60">60%</option><option value="70">70%</option><option value="80">80%</option><option value="90">90%</option></select></label>
+        <label>Most forms the helper opens per day<input id="pfLimit" type="number" min="1" max="50"></label>
+      </div>
+      <h2>Cover note template</h2>
+      <textarea id="pfCover" aria-label="Cover note template"></textarea>
+      <p class="sub">Placeholders: {company} {title} {skills} {name}. Only used where a form has a cover letter box.</p>
+    </div>
+  </div>
+  <p><button class="primary" id="saveProfile">Save profile</button> <span class="sub" id="saveNote"></span></p>
+</div>
 <div id="toast" hidden></div>
 <script>
 const $ = id => document.getElementById(id);
 const CITIES = { Bengaluru: /bengaluru|bangalore/i, Hyderabad: /hyderabad/i, Pune: /pune/i, Chennai: /chennai/i, Mumbai: /mumbai/i, 'Delhi NCR': /delhi|gurgaon|gurugram|noida/i, Kolkata: /kolkata/i, Ahmedabad: /ahmedabad/i };
 const CHIPS = ['SDE', 'Backend', 'Frontend', 'Full stack', 'Android', 'iOS', 'Graduate', 'Associate', 'Platform'];
+const APPLY_LABEL = { queued: 'Waiting for apply helper', ready: 'Form filled, waiting for you', applied: 'Applied', skipped: 'Skipped', attention: 'Needs attention' };
 const STAGES = ['', 'Applied', 'Assessment', 'Interview', 'Offer', 'Rejected'];
 // Companies with no job feed: link straight to their own careers search.
 const CAREERS = {
@@ -137,7 +212,7 @@ const CAREERS = {
   Amazon: 'https://www.amazon.jobs/en/search?base_query=software+development+engineer&loc_query=India',
   TCS: 'https://www.tcs.com/careers', Infosys: 'https://career.infosys.com/', Wipro: 'https://careers.wipro.com/' };
 let stageFilter = '', jobs = [], data = { companies: [] }, tab = 'jobs', chip = '', limit = 50, shown = [];
-let known = null, loadedRev = null, lastFinished = null, targets = [], terms = [], dirty = false, raf = 0, es;
+let profile = null, resume = null, draft = { skills: [], roles: [], cities: [] }, sortTouched = false, known = null, loadedRev = null, lastFinished = null, targets = [], terms = [], dirty = false, raf = 0, es;
 
 const el = (tag, text = '', props = {}) => Object.assign(document.createElement(tag), { textContent: text, ...props });
 const safe = href => /^https?:/.test(href) ? href : '#';
@@ -177,19 +252,21 @@ function mark(text, list) {
 
 function filtered() {
   const q = parseQuery($('q').value), city = CITIES[$('city').value], age = +$('age').value * 86400000;
-  const match = checked('match'), modes = checked('mode'), hidden = names('hide'), only = $('onlyTargets').checked, now = Date.now();
+  const minFit = +$('minfit').value, match = checked('match'), modes = checked('mode'), hidden = names('hide'), only = $('onlyTargets').checked, now = Date.now();
   targets = names('targets');
   terms = [...q.terms, ...q.fields.map(f => f[1])];
-  const wanted = tab === 'closed' ? j => !j.open : tab === 'saved' ? j => j.saved
+  const wanted = tab === 'queue' ? j => j.apply_status : tab === 'closed' ? j => !j.open : tab === 'saved' ? j => j.saved
     : tab === 'applied' ? j => j.stage && (!stageFilter || j.stage === stageFilter) : j => j.open;
   const list = jobs.filter(j => wanted(j) && matches(j, q) &&
     (!chip || j._n.includes(norm(chip))) &&
+    (!minFit || (j.fit ?? -1) >= minFit) &&
     (!city || city.test(j.location)) &&
     (!age || now - j.first_seen < age) &&
     (!match.length || match.includes(j.match)) &&
     (!modes.length || modes.includes(mode(j))) &&
     !hidden.includes(j._c) && (!only || targets.includes(j._c)));
   const sort = $('sort').value;
+  if (sort === 'fit') return list.sort((a, b) => (b.fit ?? -1) - (a.fit ?? -1) || b.first_seen - a.first_seen);
   if (sort === 'company') return list.sort((a, b) => a.company.localeCompare(b.company));
   if (sort === 'relevance' && q.terms.length) {
     for (const j of list) j._s = q.terms.reduce((n, t) => n + (j._t.includes(t) ? 3 : j._c.includes(t) ? 2 : 1), 0);
@@ -239,6 +316,13 @@ function jobRow(j) {
   info.append(title, sub, ...[Date.now() - j.first_seen < 900000 ? 'New' : '', j.match === 'strong' ? 'Strong match' : 'Check experience', mode(j) === 'Not stated' ? '' : mode(j), j.open ? '' : 'No longer listed']
     .filter(Boolean).map(t => el('span', t, { className: 'tag' + (t === 'New' ? ' new' : '') })));
   if (targets.includes(j._c)) info.append(el('span', 'Target company', { className: 'tag target' }));
+  if (j.fit != null) {
+    info.prepend(); // fit badge, matched skills, then what is missing
+    info.append(el('span', `Fit ${j.fit}%${j.partial ? ' (title only)' : ''}`, { className: 'tag fit ' + (j.fit >= 75 ? 'hi' : j.fit >= 55 ? 'mid' : 'lo') }),
+      ...(j.matched || []).slice(0, 4).map(x => el('span', '✓ ' + x, { className: 'tag ok' })));
+    if (j.missing?.length) info.append(el('div', 'Not on your resume: ' + j.missing.join(', '), { className: 'sub' }));
+  }
+  if (j.apply_status) info.append(el('span', APPLY_LABEL[j.apply_status] + (j.apply_note ? ': ' + j.apply_note : ''), { className: 'tag q' }));
   if (tab === 'applied') {
     const note = el('input', '', { className: 'note', value: j.note, maxLength: 500, placeholder: 'Add a note: referral, test date, recruiter…', ariaLabel: 'Note' });
     note.onchange = () => post('note', { url: j.url, note: note.value });
@@ -250,7 +334,15 @@ function jobRow(j) {
   stage.onchange = () => post('stage', { url: j.url, stage: stage.value });
   const star = el('button', j.saved ? '★ Saved' : '☆ Save', { className: 'star' + (j.saved ? ' on' : '') });
   star.onclick = () => post('save', { url: j.url });
-  r.append(logo(j.company), info, stage, star);
+  const actions = el('div', '', { className: 'actions' });
+  actions.append(stage, star);
+  if (j.apply_status !== 'applied') {
+    const retry = j.apply_status === 'attention' || j.apply_status === 'skipped';
+    const q = el('button', retry ? '↻ Re-queue' : j.apply_status ? '✓ In queue' : '＋ Apply queue', { className: j.apply_status && !retry ? 'queued' : '', title: 'The helper fills the form; you press Submit' });
+    q.onclick = () => post('queue', { url: j.url });
+    actions.append(q);
+  }
+  r.append(logo(j.company), info, actions);
   return r;
 }
 function companyRow(c) {
@@ -263,6 +355,8 @@ function companyRow(c) {
   return r;
 }
 function render() {
+  if (tab === 'profile') return;
+  $('queueHelp').hidden = tab !== 'queue';
   const companies = tab === 'companies';
   if (companies) {
     const q = parseQuery($('q').value);
@@ -279,10 +373,10 @@ function render() {
     return b;
   }));
   $('more').hidden = shown.length <= limit;
-  let open = 0, fresh = 0, saved = 0, applied = 0;
+  let open = 0, fresh = 0, saved = 0, applied = 0, queued = 0;
   const day = Date.now() - 86400000;
-  for (const j of jobs) { if (j.open) { open++; if (j.first_seen > day) fresh++; } if (j.saved) saved++; if (j.stage) applied++; }
-  $('stats').replaceChildren(...[['Open jobs', open], ['New in 24h', fresh], ['Saved', saved], ['Applications', applied]]
+  for (const j of jobs) { if (j.open) { open++; if (j.first_seen > day) fresh++; } if (j.saved) saved++; if (j.stage) applied++; if (j.apply_status === 'queued' || j.apply_status === 'ready') queued++; }
+  $('stats').replaceChildren(...[['Open jobs', open], ['New in 24h', fresh], ['Saved', saved], ['Applications', applied], ['In apply queue', queued]]
     .map(([label, n]) => { const s = el('div', label, { className: 'stat' }); s.prepend(el('b', n)); return s; }));
 }
 // Add the next page of rows without rebuilding the ones already shown.
@@ -315,6 +409,9 @@ async function loadCompanies() {
 }
 function setTab(name) {
   tab = name; limit = 50;
+  $('jobsArea').hidden = name === 'profile';
+  $('profilePanel').hidden = name !== 'profile';
+  if (name === 'profile') renderProfile();
   document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x.dataset.tab === name));
   if (name === 'companies') loadCompanies().then(render); else render();
   if (name === 'companies') render();
@@ -342,6 +439,98 @@ async function poll() {
   } catch { $('status').textContent = 'Cannot reach the server.'; }
 }
 
+
+// ---- resume and profile ----
+const PFIELDS = [['name', 'Full name'], ['email', 'Email'], ['phone', 'Phone'], ['location', 'Current city'], ['linkedin', 'LinkedIn URL'], ['github', 'GitHub URL'], ['portfolio', 'Portfolio or website'], ['years', 'Years of experience']];
+const ANSWERS = [['workAuth', 'Authorised to work in India?'], ['sponsorship', 'Need visa sponsorship?'], ['relocate', 'Willing to relocate?'], ['noticePeriod', 'Notice period'], ['currentCtc', 'Current CTC'], ['expectedCtc', 'Expected CTC'], ['source', 'How did you hear about us?']];
+const ROLE_LIST = ['backend', 'frontend', 'fullstack', 'android', 'ios', 'data', 'ml', 'devops', 'qa'];
+async function loadProfile() {
+  try {
+    const d = await (await fetch('/api/profile')).json();
+    profile = d.profile; resume = d.resume;
+    // With a resume on file, "best fit" becomes the default order until you pick another.
+    if (profile && !sortTouched && $('sort').value === 'new') $('sort').value = 'fit';
+  } catch {}
+}
+const field = (label, input) => { const l = el('label'); l.append(label, input); return l; };
+function chipButtons(box, items, list, redrawFn) {
+  box.replaceChildren(...items.map(x => {
+    const b = el('button', x, { type: 'button', className: list.includes(x) ? 'on' : '' });
+    b.onclick = () => { const i = list.indexOf(x); if (i >= 0) list.splice(i, 1); else list.push(x); redrawFn(); };
+    return b;
+  }));
+}
+function renderProfile() {
+  const p = profile || { answers: {}, skills: [], roles: [], cities: [], years: 0, autoQueue: 0, dailyLimit: 10, coverTemplate: '' };
+  draft = { skills: [...p.skills], roles: [...p.roles], cities: [...p.cities] };
+  $('pfFields').replaceChildren(...PFIELDS.map(([k, label]) => {
+    const i = el('input', '', { value: p[k] ?? '', type: k === 'years' ? 'number' : 'text', maxLength: 300 });
+    i.dataset.k = k;
+    return field(label, i);
+  }));
+  $('pfAnswers').replaceChildren(...ANSWERS.map(([k, label]) => { const i = el('input', '', { value: p.answers?.[k] ?? '', maxLength: 100 }); i.dataset.a = k; return field(label, i); }));
+  $('pfAuto').value = String(p.autoQueue || 0);
+  $('pfLimit').value = p.dailyLimit || 10;
+  $('pfCover').value = p.coverTemplate || '';
+  $('resumeInfo').textContent = resume ? `${resume.name} · ${Math.max(1, Math.round(resume.bytes / 1024))} KB. Upload a new file to replace it.` : 'No resume yet. Upload a PDF, DOCX or TXT (up to 3 MB), or drop it on the folder.';
+  drawChips();
+}
+function drawChips() {
+  const sk = $('skillChips');
+  sk.replaceChildren(...(draft.skills.length ? draft.skills.map(x => {
+    const b = el('button', x + ' ×', { type: 'button', title: 'Remove', className: 'on' });
+    b.onclick = () => { draft.skills = draft.skills.filter(y => y !== x); drawChips(); };
+    return b;
+  }) : [el('span', 'No skills yet. Upload a resume or add some below.', { className: 'sub' })]));
+  chipButtons($('roleChips'), ROLE_LIST, draft.roles, drawChips);
+  chipButtons($('cityChips'), Object.keys(CITIES), draft.cities, drawChips);
+}
+async function api(action, body) {
+  const r = await fetch(`/api/profile?action=${action}`, { method: 'POST', headers: { 'x-tracker': '1', 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Something went wrong');
+  return d;
+}
+async function uploadResume(file) {
+  if (!file) return;
+  $('resumeInfo').textContent = 'Reading your resume…';
+  try {
+    if (file.size > 3 * 1024 * 1024) throw new Error('Resume must be under 3 MB.');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    const d = await api('resume', { name: file.name, data: btoa(bin) });
+    profile = d.profile; resume = { name: file.name, bytes: file.size };
+    renderProfile();
+    $('saveNote').textContent = `Found ${profile.skills.length} skills. Check the details, then save.`;
+    sortTouched = false; $('sort').value = 'fit';
+    load();
+  } catch (e) { $('resumeInfo').textContent = e.message; }
+}
+async function saveProfile() {
+  const out = { answers: {}, skills: draft.skills, roles: draft.roles, cities: draft.cities };
+  document.querySelectorAll('#profilePanel [data-k]').forEach(i => { out[i.dataset.k] = i.value; });
+  document.querySelectorAll('#profilePanel [data-a]').forEach(i => { out.answers[i.dataset.a] = i.value; });
+  out.autoQueue = +$('pfAuto').value; out.dailyLimit = +$('pfLimit').value; out.coverTemplate = $('pfCover').value;
+  const [first = '', ...rest] = out.name.trim().split(/\s+/);
+  out.firstName = first; out.lastName = rest.join(' ');
+  try { profile = (await api('save', out)).profile; $('saveNote').textContent = 'Saved. Job scores are updated.'; load(); }
+  catch (e) { $('saveNote').textContent = e.message; }
+}
+$('resumeFile').onchange = e => uploadResume(e.target.files[0]);
+for (const ev of ['dragover', 'dragleave', 'drop']) $('drop').addEventListener(ev, e => {
+  e.preventDefault(); $('drop').classList.toggle('drag', ev === 'dragover');
+  if (ev === 'drop') uploadResume(e.dataTransfer.files[0]);
+});
+$('skillAdd').onkeydown = e => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  for (const s of $('skillAdd').value.split(',').map(x => x.trim()).filter(Boolean)) if (!draft.skills.some(y => y.toLowerCase() === s.toLowerCase())) draft.skills.push(s);
+  $('skillAdd').value = ''; drawChips();
+};
+$('saveProfile').onclick = saveProfile;
+$('sort').addEventListener('change', () => { sortTouched = true; });
+
 $('city').append(...Object.keys(CITIES).map(c => el('option', c)));
 $('chips').append(...CHIPS.map(name => {
   const b = el('button', name);
@@ -358,7 +547,7 @@ for (const i of document.querySelectorAll('#q,#city,#hide,#targets,aside input,a
 $('reset').onclick = () => {
   $('form').reset();
   document.querySelectorAll('aside input').forEach(i => { i.checked = false; if (i.id === 'hide') i.value = ''; });
-  $('age').value = '0'; $('sort').value = 'new'; chip = '';
+  $('age').value = '0'; $('sort').value = 'new'; $('minfit').value = '0'; chip = '';
   for (const x of $('chips').children) x.className = '';
   redraw();
 };
@@ -386,7 +575,7 @@ $('csv').onclick = () => {
 };
 $('hide').value = store.get('hide');
 $('targets').value = store.get('targets');
-load().then(poll);
+loadProfile().then(load).then(poll);
 setInterval(() => { if (!document.hidden) poll(); }, 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
 </script>

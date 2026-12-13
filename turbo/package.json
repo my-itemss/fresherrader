@@ -1,7 +1,16 @@
 {
-  "name": "sde1-job-tracker",
-  "version": "1.0.0",
+  "name": "fresherradar-apply-helper",
+  "version": "3.0.0",
+  "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13" },
-  "scripts": { "start": "node server.js", "test": "node --test", "check": "node check.js" }
+  "description": "SDE1 job finder for India with resume matching and a human-approved apply helper. Runs on your computer.",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "setup": "npx playwright install chromium",
+    "start": "node server.js",
+    "test": "node --test",
+    "check": "node check.js",
+    "bundle": "node scripts/bundle.js"
+  },
+  "dependencies": { "@libsql/client": "^0.15.0", "mammoth": "^1.13.1", "unpdf": "^3.0.0", "playwright": "^1.49.0" }
 }

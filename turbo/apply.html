@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apply Helper · FresherRadar</title>
+<style>
+:root{color-scheme:light;--ink:#14171f;--muted:#737a88;--line:#e6e8ee;--accent:#4a32d4;--accent-2:#6b57e8;--soft:#f3f4f7;--card:#fff;--ok:#12805c;--okbg:#e4f5ee;--warn:#9a5b00;--warnbg:#fff3dc;--bad:#b3261e;--badbg:#fdeceb;
+--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","SF Pro",system-ui,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--soft);color:var(--ink);font:15px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.bar{max-width:1180px;margin:auto;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em}
+.logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--accent),#2193b0);display:grid;place-items:center;color:#fff;font-size:16px}
+.sp{flex:1}
+.nav{display:flex;gap:4px}.nav a{padding:7px 12px;border-radius:10px;color:var(--muted);font-weight:600;text-decoration:none}.nav a.on{color:var(--ink);background:var(--soft)}.nav a:hover{color:var(--ink)}
+.av img{width:100%;height:100%;object-fit:contain;border-radius:inherit}.av.has{background:#fff;border:1px solid var(--line)}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:99px;background:var(--soft);font-size:13px;font-weight:600;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:#c5c9d3}.pill.on .dot{background:#22b07d}.pill.on{color:var(--ok);background:var(--okbg)}.pill.err{color:var(--bad);background:var(--badbg)}.pill.err .dot{background:var(--bad)}
+.meter{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);font-weight:600}
+.track{width:120px;height:8px;border-radius:9px;background:var(--line);overflow:hidden}.track i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));border-radius:9px;transition:width .4s}
+.btn{border:0;border-radius:11px;padding:9px 16px;font-weight:600;cursor:pointer;background:#fff;border:1px solid var(--line);transition:transform .08s,box-shadow .15s}
+.btn:hover{box-shadow:0 2px 8px rgba(20,23,31,.08)}.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.primary:hover{background:#3d28bd}
+.btn.good{background:var(--ok);border-color:var(--ok);color:#fff}.btn.warn{background:var(--warnbg);border-color:#f3d9a4;color:var(--warn)}
+.btn[disabled]{opacity:.5;pointer-events:none}.btn.lg{padding:12px 20px;font-size:15px;border-radius:13px}
+main{max-width:1180px;margin:20px auto;padding:0 20px;display:grid;grid-template-columns:330px 1fr;gap:20px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+h2{margin:0 0 4px;font-size:17px;letter-spacing:-.01em}h3{margin:18px 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.q{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:60vh;overflow:auto}
+.qi{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:13px;background:#fff}
+.qi.now{border-color:var(--accent);box-shadow:0 0 0 3px rgba(74,50,212,.1)}
+.av{width:34px;height:34px;border-radius:9px;background:var(--soft);display:grid;place-items:center;font-weight:700;color:var(--accent);flex:none}
+.qi b{display:block;font-size:14px;line-height:1.25}.qi span{font-size:12.5px;color:var(--muted)}
+.fit{margin-left:auto;font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--okbg);color:var(--ok);flex:none}
+.hero{text-align:center;padding:48px 24px}
+.hero .big{font-size:44px;margin-bottom:6px}.hero h2{font-size:22px}.hero p{color:var(--muted);max-width:440px;margin:6px auto 20px}
+.job-h{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.job-h .av{width:52px;height:52px;font-size:20px;border-radius:14px}
+.job-h h2{font-size:20px}.job-h a{color:var(--accent);font-size:13px;font-weight:600;text-decoration:none;word-break:break-all}
+.steps{display:flex;gap:6px;margin:16px 0;flex-wrap:wrap}
+.st{padding:5px 11px;border-radius:99px;font-size:12.5px;font-weight:600;background:var(--soft);color:var(--muted)}
+.st.done{background:var(--okbg);color:var(--ok)}.st.act{background:var(--accent);color:#fff;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.7}}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:700px){.cols{grid-template-columns:1fr}}
+.list{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:13.5px}
+.list li{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:var(--soft)}
+.list li small{color:var(--muted);margin-left:auto;text-align:right;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list.need li{background:var(--warnbg);color:var(--warn);font-weight:500}
+.empty{color:var(--muted);font-size:13.5px}
+.shot{max-height:420px;object-fit:cover;object-position:top;width:100%;border:1px solid var(--line);border-radius:12px;margin-top:6px;display:block}
+.actions{position:sticky;bottom:0;background:linear-gradient(transparent,#fff 28%);padding:22px 0 2px;margin-top:10px;display:flex;gap:10px;flex-wrap:wrap}
+.notice{padding:12px 14px;border-radius:12px;background:var(--warnbg);color:var(--warn);font-size:13.5px;margin-bottom:14px}
+.notice.bad{background:var(--badbg);color:var(--bad)}.notice.ok{background:var(--okbg);color:var(--ok)}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 5px}
+input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:#fff}input:focus{outline:2px solid rgba(74,50,212,.35);border-color:var(--accent)}
+.hist{display:grid;gap:6px;font-size:13px}.hist div{display:flex;gap:8px;align-items:center}
+.tag{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px}.tag.applied{background:var(--okbg);color:var(--ok)}.tag.skipped{background:var(--soft);color:var(--muted)}.tag.attention{background:var(--warnbg);color:var(--warn)}
+.log{font-size:12.5px;color:var(--muted);max-height:150px;overflow:auto;display:grid;gap:3px}
+details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)}
+
+.chip{margin-left:auto;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:99px;flex:none;background:var(--soft);color:var(--muted)}
+.chip.prep{background:#eceafc;color:var(--accent)}.chip.ready{background:var(--okbg);color:var(--ok)}.chip.login{background:var(--badbg);color:var(--bad)}
+.qi{cursor:pointer}.qi:hover{border-color:#c9c4f3}
+.banner{background:var(--okbg);color:var(--ok);padding:10px 14px;border-radius:12px;font-weight:600;font-size:14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row{display:flex;gap:10px;align-items:center;margin-top:12px}.row input[type=checkbox]{width:auto}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="brand"><div class="logo">✦</div>FresherRadar</div>
+  <nav class="nav"><a href="/">Find jobs</a><a class="on">Apply helper</a></nav>
+  <span class="pill" id="conn"><span class="dot"></span><span id="connT">Starting…</span></span>
+  <div class="sp"></div>
+  <div class="meter" id="meter" hidden><span id="usedT"></span><div class="track"><i id="usedBar"></i></div></div>
+  <button class="btn" id="settingsBtn">Settings</button>
+  <button class="btn primary" id="startBtn">Start applying</button>
+  <button class="btn" id="stopBtn" hidden>Stop</button>
+</div></header>
+<main>
+  <aside class="card">
+    <h2>Your queue</h2>
+    <p class="sub" id="queueSub"></p>
+    <ul class="q" id="queue"></ul>
+    <h3>Recently handled</h3>
+    <div class="hist" id="hist"></div>
+  </aside>
+  <section class="card" id="stage"></section>
+</main>
+<script>
+const $=s=>document.querySelector(s);let S={},showSettings=false,sel=null,sig='',sigL='';
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const post=(p,b={})=>fetch(p,{method:'POST',headers:{'x-helper':'1','content-type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+const DOMAINS={'Razorpay':'razorpay.com','Zoho':'zoho.com','Zerodha':'zerodha.com','Groww':'groww.in','CRED':'cred.club','Meesho':'meesho.com','Postman':'postman.com','Atlassian':'atlassian.com','Twitter':'x.com','Block':'block.xyz','Linear':'linear.app','Notion':'notion.so','Zoom':'zoom.us','TCS':'tcs.com','HCLTech':'hcltech.com','JPMorgan Chase':'jpmorganchase.com','D. E. Shaw':'deshaw.com','Walmart Global Tech':'walmart.com','Palo Alto Networks':'paloaltonetworks.com','Naukri':'naukri.com','Info Edge':'infoedge.in','Urban Company':'urbancompany.com'};
+const domain=n=>DOMAINS[n]||(/\.(com|ai|in|io)$/i.test(n)?n.toLowerCase().replace(/\s/g,''):norm(n)+'.com');
+const LOGO={};
+function av(name){const src=LOGO[name];const hue=[...name].reduce((n,c)=>n+c.charCodeAt(0)*7,0)%360;
+  return src?`<div class="av has"><img src="${esc(src)}" alt=""></div>`:`<div class="av" data-co="${esc(name)}" style="background:hsl(${hue} 50% 92%)">${esc((name||'?').trim()[0]?.toUpperCase())}</div>`}
+function loadLogos(){document.querySelectorAll('.av[data-co]').forEach(d=>{const name=d.dataset.co;if(name in LOGO||LOGO['~'+name])return;LOGO['~'+name]=1;
+  const host=encodeURIComponent(domain(name));const tries=[[`https://www.google.com/s2/favicons?sz=128&domain=${host}`,17],[`https://icons.duckduckgo.com/ip3/${host}.ico`,1]];
+  const next=()=>{const t=tries.shift();if(!t)return;const img=new Image();img.referrerPolicy='no-referrer';
+    img.onload=()=>{if(img.naturalWidth>=t[1]){LOGO[name]=t[0];sig='';sigL='';draw()}else next()};img.onerror=next;img.src=t[0]};next()})}
+
+async function tick(){try{S=await (await fetch('/helper/state')).json();draw()}catch{$('#connT').textContent='Helper not running'}}
+const chipOf=i=>i.login?['login','Login needed']:i.state==='ready'?['ready','Ready for you']:['prep','Preparing'];
+function draw(){
+  const items=S.items||[];
+  if(!items.find(i=>i.id===sel))sel=(items.find(i=>i.state==='ready')||items[0])?.id||null;
+  const ready=items.filter(i=>i.state==='ready').length;
+  const c=$('#conn');c.className='pill '+(S.connected?'on':S.error?'err':'');
+  $('#connT').textContent=S.connected?`Ready${S.profileName?' · '+S.profileName:''}`:S.error?'Needs attention':'Starting…';
+  $('#meter').hidden=!S.connected;$('#usedT').textContent=`${S.used}/${S.limit} today`;$('#usedBar').style.width=Math.min(100,S.used/Math.max(1,S.limit)*100)+'%';
+  $('#startBtn').hidden=S.running;$('#stopBtn').hidden=!S.running;$('#startBtn').disabled=!S.connected||!S.queue?.length;
+  const waiting=(S.queue||[]).filter(j=>!items.find(i=>i.id===j.url));
+  const l=JSON.stringify([items.map(i=>[i.id,i.state,i.login]),waiting.map(j=>j.url),sel,S.history?.length,S.running]);
+  if(l!==sigL){sigL=l;
+    $('#queue').innerHTML=items.map(i=>{const[k,t]=chipOf(i);return`<li class="qi ${i.id===sel?'now':''}" data-id="${esc(i.id)}">${av(i.job.company)}<div><b>${esc(i.job.title)}</b><span>${esc(i.job.company)}</span></div><span class="chip ${k}">${t}</span></li>`}).join('')
+      +waiting.map(j=>`<li class="qi" style="cursor:default">${av(j.company)}<div><b>${esc(j.title)}</b><span>${esc(j.company)}${j.location?' · '+esc(j.location):''}</span></div>${j.fit!=null?`<span class="fit">${j.fit}%</span>`:''}</li>`).join('')
+      ||'<li class="empty">Queue is empty. Add jobs with “＋ Apply queue” on the Find jobs page.</li>';
+    document.querySelectorAll('#queue .qi[data-id]').forEach(li=>li.onclick=()=>{sel=li.dataset.id;sigL='';sig='';draw()});
+    $('#hist').innerHTML=S.history?.length?S.history.slice(0,8).map(h=>`<div><span class="tag ${h.status}">${h.status==='attention'?'needs you':h.status}</span><span>${esc(h.company)}</span></div>`).join(''):'<span class="empty">Nothing yet this session.</span>';
+  }
+  $('#queueSub').textContent=items.length?`${ready} ready for your review · ${S.workers} worker${S.workers>1?'s':''}. Nothing is sent without you.`:(S.queue?.length?`${S.queue.length} job${S.queue.length>1?'s':''} waiting. Nothing is sent without you.`:'Jobs you added with “＋ Apply queue”.');
+  stage();loadLogos();
+}
+function stage(){
+  const el=$('#stage'),items=S.items||[],it=items.find(i=>i.id===sel);
+  const now=JSON.stringify([showSettings,it,S.error,S.queue?.length,S.running,S.log?.length,items.filter(i=>i.state==='ready').length,S.workers,S.autoStart]);
+  if(now===sig)return;sig=now;
+  if(showSettings)return void settings(el);
+  if(it)return void job(el,it,items);
+  const n=S.queue?.length||0;
+  el.innerHTML=`<div class="hero"><div class="big">${S.running?'⏳':n?'🚀':'📭'}</div><h2>${S.running?'Getting the first forms ready…':n?`${n} job${n>1?'s':''} ready to prepare`:'Your queue is empty'}</h2>
+  <p>${n?`I open up to ${S.workers} jobs at a time, fill each form from your resume profile and attach your resume. Then I wait: you check each one and press Submit yourself.`:'Add jobs on the Find jobs page with “＋ Apply queue”. Strong matches are queued for you automatically once you have uploaded a resume.'}</p>
+  ${S.error?`<div class="notice bad">${esc(S.error)}</div>`:''}
+  ${n&&!S.running?`<button class="btn primary lg" onclick="post('/helper/start').then(tick)">Start applying</button>`:!n?`<button class="btn lg" onclick="post('/helper/refresh').then(tick)">Refresh queue</button>`:''}
+  ${S.log?.length?`<h3>Activity</h3><div class="log">${S.log.slice(-6).reverse().map(l=>`<span>${esc(l.m)}</span>`).join('')}</div>`:''}</div>`;
+}
+const STEPS=['Opening','Looking','Filling','Attaching','Ready'];
+function job(el,c,items){
+  const j=c.job,wait=c.state==='ready',idx=wait?4:Math.min(3,Math.max(0,c.steps.length-1));
+  const stepsH=STEPS.map((t,i)=>`<span class="st ${i<idx||(wait&&i===4)?'done':i===idx?'act':''}">${t}</span>`).join('');
+  const readyN=items.filter(i=>i.state==='ready'&&i.id!==c.id);
+  const other=readyN[0];
+  el.innerHTML=`
+  ${readyN.length||wait?`<div class="banner">✓ ${items.filter(i=>i.state==='ready').length} form${items.filter(i=>i.state==='ready').length===1?'':'s'} ready for your review${other&&!wait?` <button class="btn" data-go="${esc(other.id)}">Review next</button>`:''}</div>`:''}
+  <div class="job-h">${av(j.company)}<div><h2>${esc(j.title)}</h2><span class="sub">${esc(j.company)}${j.fit!=null?' · fit '+j.fit+'%':''}</span></div><span class="sp"></span><a href="${esc(j.url)}" target="_blank" rel="noopener">Open original ↗</a></div>
+  <div class="steps">${stepsH}</div>
+  ${wait?`<div class="notice ok"><b>Your turn.</b> This form is open in its own browser tab. Check every field, then press Submit there yourself. Come back and tell me what you did.</div>`:''}
+  ${c.login?`<div class="notice bad">This site needs a login. Sign in in the browser tab, then reload it. I don't touch passwords.</div>`:''}
+  ${c.attached===false&&!c.login&&wait?`<div class="notice">I couldn't find a resume upload box. Attach your resume yourself.</div>`:''}
+  <div class="cols"><div><h3>Filled for you (${c.filled.length})</h3>${c.filled.length?`<ul class="list">${c.filled.map(f=>`<li>✓ ${esc(f[0])}<small>${esc(f[1])}</small></li>`).join('')}</ul>`:'<p class="empty">Nothing filled yet.</p>'}
+  ${c.attached?'<ul class="list" style="margin-top:6px"><li>📎 Resume attached</li></ul>':''}</div>
+  <div><h3>Needs you (${c.missing.length})</h3>${c.missing.length?`<ul class="list need">${c.missing.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:'<p class="empty">No required questions left unanswered.</p>'}</div></div>
+  ${c.shotV?`<h3>Page preview</h3><img class="shot" src="/helper/shot.png?id=${encodeURIComponent(c.id)}&v=${c.shotV}" alt="">`:''}
+  ${wait?`<div class="actions"><button class="btn good lg" data-d="applied">✓ I submitted it</button><button class="btn lg" data-d="skipped">Skip this job</button><button class="btn warn lg" data-d="attention">Needs attention</button><span class="sp"></span><button class="btn lg" data-d="focus">Show this tab</button></div>`:''}
+  <details style="margin-top:14px"><summary>Activity</summary><div class="log">${S.log.slice(-8).reverse().map(l=>`<span>${esc(l.m)}</span>`).join('')}</div></details>`;
+  el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const d=b.dataset.d;post(d==='focus'?'/helper/focus':'/helper/decide',{id:c.id,status:d}).then(tick)});
+  el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{sel=b.dataset.go;sig='';sigL='';draw()});
+}
+function settings(el){
+  el.innerHTML=`<h2>Settings</h2><p class="sub">Your daily limit is set on the Resume tab of the Find jobs page.</p>
+  <label>Forms prepared at the same time (1 to ${S.maxWorkers})</label><input id="wIn" type="number" min="1" max="${S.maxWorkers}" value="${S.workers??3}">
+  <p class="sub" style="margin-top:6px">Each one opens in its own browser tab and waits for you. More than a few is hard to check carefully and looks robotic to sites.</p>
+  <label>Pause after each job (seconds)</label><input id="pauseIn" type="number" min="0" max="300" value="${S.pauseSeconds??5}">
+  <div class="row"><input type="checkbox" id="autoIn" ${S.autoStart?'checked':''}><label for="autoIn" style="margin:0">Prepare automatically whenever jobs are in the queue (you still approve each one)</label></div>
+  <div class="actions" style="position:static;padding-top:16px"><button class="btn primary lg" id="saveBtn">Save</button><button class="btn lg" id="backBtn">Back</button></div>`;
+  $('#saveBtn').onclick=async()=>{S=await post('/helper/config',{workers:$('#wIn').value,pauseSeconds:$('#pauseIn').value,autoStart:$('#autoIn').checked});showSettings=false;sig='';draw()};
+  $('#backBtn').onclick=()=>{showSettings=false;sig='';draw()};
+}
+$('#settingsBtn').onclick=()=>{showSettings=!showSettings;sig='';draw()};
+$('#startBtn').onclick=()=>post('/helper/start').then(tick);
+$('#stopBtn').onclick=()=>{if(confirm('Stop? Forms that are open go back to your queue.'))post('/helper/stop').then(tick)};
+post('/helper/refresh').then(tick);setInterval(tick,1000);setInterval(()=>!S.running&&post('/helper/refresh'),15000);
+</script></body></html>

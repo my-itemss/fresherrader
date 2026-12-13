@@ -7,6 +7,11 @@ import { classify } from './filter.js';
 import { openDb, ensureSchema, all, one } from './db.js';
 import { saveJobs, scanBatch } from './scanner.js';
 import { guard } from './api/_lib.js';
+import { readFileSync as rf } from 'node:fs';
+import { extractSkills } from './skills.js';
+import { fit, guessRoles } from './match.js';
+import { resumeText, parseResume } from './parse.js';
+import { clean, DEFAULTS } from './api/profile.js';
 
 const job = (title, description = '', location = 'Bengaluru') => ({ title, description, location, url: 'https://x.test/' + title });
 const freshDb = async () => { const db = openDb('file:' + join(mkdtempSync(join(tmpdir(), 'jt-')), 't.db')); await ensureSchema(db); return db; };
@@ -66,4 +71,50 @@ test('password rules', () => {
 
 test('bundled page matches index.html', async () => {
   assert.equal((await import('./api/_page.js')).default, readFileSync(new URL('./index.html', import.meta.url), 'utf8'));
+});
+
+test('skills are found as whole words only', () => {
+  const s = extractSkills('Java, JavaScript, MySQL, Node.js and C++; not javascripty. Also .NET and CI/CD.');
+  for (const x of ['Java', 'JavaScript', 'MySQL', 'Node.js', 'C++', '.NET', 'CI/CD']) assert.ok(s.includes(x), x);
+  assert.ok(!extractSkills('I like javascripty things and nosql').includes('SQL'));
+  assert.ok(!extractSkills('mysql only').includes('SQL')); // MySQL is not SQL
+});
+
+test('job fit rewards matching skills, role and city', () => {
+  const profile = { skills: ['Java', 'Spring', 'MySQL', 'Docker'], roles: ['backend'], cities: ['Pune'] };
+  const good = fit({ title: 'Backend Developer', location: 'Pune, India', match: 'strong', skills: 'Java,Spring,MySQL' }, profile);
+  const weak = fit({ title: 'Frontend Developer', location: 'Chennai, India', match: 'check', skills: 'React,CSS,Angular' }, profile);
+  assert.ok(good.fit >= 90 && weak.fit < 40, `${good.fit} vs ${weak.fit}`);
+  assert.deepEqual(good.matched, ['Java', 'Spring', 'MySQL']);
+  assert.deepEqual(weak.missing, ['React', 'CSS', 'Angular']);
+  assert.equal(fit({ title: 'Software Engineer', location: 'Pune', match: 'check', skills: '' }, profile).partial, true);
+  assert.ok(guessRoles(['React', 'HTML', 'Java', 'Spring']).includes('fullstack'));
+});
+
+test('resume parsing reads a PDF and a DOCX', async () => {
+  for (const [file, name, email] of [['/tmp/resume.pdf', 'Aarav Sharma', 'aarav.sharma@example.com'], ['/tmp/resume.docx', 'Priya Nair', 'priya@example.com']]) {
+    let buf; try { buf = rf(file); } catch { continue; } // sample files exist only where they were generated
+    const r = parseResume(await resumeText(buf, file));
+    assert.equal(r.name, name); assert.equal(r.email, email); assert.ok(r.skills.length >= 5);
+  }
+  await assert.rejects(resumeText(Buffer.from('MZ binary'), 'x.exe'), /PDF, DOCX or TXT/);
+});
+
+test('profile input is cleaned', () => {
+  const p = clean({ name: 'A'.repeat(900), autoQueue: 55, dailyLimit: 9999, skills: ['x', 5, null], evil: 'x', answers: { workAuth: 'No', hack: 'y' } });
+  assert.equal(p.name.length, 300); assert.equal(p.autoQueue, 0); assert.equal(p.dailyLimit, 50);
+  assert.equal(p.evil, undefined); assert.equal(p.answers.hack, undefined); assert.equal(p.answers.workAuth, 'No');
+  assert.deepEqual(clean({}).answers, DEFAULTS.answers);
+});
+
+test('scans store job skills and can queue strong matches for review', async () => {
+  const db = await freshDb();
+  const profile = { skills: ['Java', 'Spring'], roles: ['backend'], cities: [], autoQueue: 70 };
+  const withSkills = { ...job('SDE 1 Backend'), description: '<p>We use Java and Spring Boot daily.</p>' };
+  const r = await saveJobs(db, 'Acme', [withSkills, job('Software Engineer')], Date.now(), profile);
+  assert.equal(r.added.length, 2);
+  const row = await one(db, "SELECT skills, apply_status FROM jobs WHERE title='SDE 1 Backend'");
+  assert.equal(row.skills, 'Java,Spring');
+  assert.equal(row.apply_status, 'queued');
+  assert.equal((await one(db, "SELECT apply_status FROM jobs WHERE title='Software Engineer'")).apply_status, ''); // 'check' matches are never auto-queued
 });

@@ -33,3 +33,11 @@ export function guard(req, res, { cron = false } = {}) {
   res.end('Password required');
   return false;
 }
+
+// Reads a JSON request body, whether or not the platform has already parsed it.
+export async function readJson(req, limit = 5 * 1024 * 1024) {
+  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) return req.body;
+  let size = 0; const chunks = [];
+  for await (const c of req) { size += c.length; if (size > limit) throw new Error('Request too large'); chunks.push(c); }
+  return JSON.parse(Buffer.concat(chunks).toString() || '{}');
+}

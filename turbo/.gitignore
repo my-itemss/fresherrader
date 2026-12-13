@@ -1,2 +1,2 @@
-jobs.db*
-backups/
+node_modules
+data

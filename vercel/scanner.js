@@ -1,14 +1,17 @@
 import { sources, discover, addDetails, OVERRIDES, GUESSES } from './sources.js';
 import { classify } from './filter.js';
-import { all, bumpRev } from './db.js';
+import { all, getProfile } from './db.js';
+import { extractSkills } from './skills.js';
+import { fit } from './match.js';
+import { stripHtml } from './filter.js';
 
 const details = new Map();
 const DAY = 86400000;
 
 // Writes only what changed. Turso's free plan has a monthly write allowance,
 // so unchanged jobs are never rewritten.
-export async function saveJobs(db, company, jobs, now = Date.now()) {
-  const known = new Map((await all(db, 'SELECT url, open, title, location, match FROM jobs WHERE company=?', [company])).map(r => [r.url, r]));
+export async function saveJobs(db, company, jobs, now = Date.now(), profile = null) {
+  const known = new Map((await all(db, 'SELECT url, open, title, location, match, skills FROM jobs WHERE company=?', [company])).map(r => [r.url, r]));
   const matched = new Map();
   for (const j of jobs) {
     const match = classify(j);
@@ -21,11 +24,14 @@ export async function saveJobs(db, company, jobs, now = Date.now()) {
   }
   for (const [url, [j, match]] of matched) {
     const old = known.get(url);
+    const skills = extractSkills(stripHtml(j.description)).join(',');
     if (!old) {
       added.push({ company, title: j.title, location: j.location, url });
-      stmts.push({ sql: 'INSERT INTO jobs(url,company,title,location,match,first_seen,last_seen) VALUES(?,?,?,?,?,?,?)', args: [url, company, j.title, j.location, match, now, now] });
-    } else if (!old.open || old.title !== j.title || old.location !== j.location || old.match !== match) {
-      stmts.push({ sql: 'UPDATE jobs SET title=?, location=?, match=?, last_seen=?, open=1, closed_at=0 WHERE url=?', args: [j.title, j.location, match, now, url] });
+      // Optional: queue strong matches above the person's chosen fit score. A human still confirms each one.
+      const queue = profile?.autoQueue && match === 'strong' && fit({ title: j.title, location: j.location, match, skills }, profile).fit >= profile.autoQueue;
+      stmts.push({ sql: 'INSERT INTO jobs(url,company,title,location,match,first_seen,last_seen,skills,apply_status) VALUES(?,?,?,?,?,?,?,?,?)', args: [url, company, j.title, j.location, match, now, now, skills, queue ? 'queued' : ''] });
+    } else if (!old.open || old.title !== j.title || old.location !== j.location || old.match !== match || (skills && old.skills !== skills)) {
+      stmts.push({ sql: 'UPDATE jobs SET title=?, location=?, match=?, last_seen=?, open=1, closed_at=0, skills=CASE WHEN ?<>\'\' THEN ? ELSE skills END WHERE url=?', args: [j.title, j.location, match, now, skills, skills, url] });
       changed = true;
     }
   }
@@ -34,7 +40,7 @@ export async function saveJobs(db, company, jobs, now = Date.now()) {
 }
 
 // Returns true if any job appeared, changed or closed.
-async function scanCompany(db, c) {
+async function scanCompany(db, c, profile) {
   let { ats, slug } = c, jobs = null, any = false;
   const fixed = OVERRIDES[c.name], guess = GUESSES[c.name];
   if (fixed) [ats, slug] = fixed;
@@ -44,7 +50,7 @@ async function scanCompany(db, c) {
 
   let error = null;
   const save = async () => {
-    const r = await saveJobs(db, c.name, await addDetails(jobs ?? await sources[ats](slug), details));
+    const r = await saveJobs(db, c.name, await addDetails(jobs ?? await sources[ats](slug), details), Date.now(), profile);
     if (r.added.length || r.changed) any = true;
   };
   if (ats && ats !== 'none') {
@@ -76,13 +82,14 @@ export async function scanBatch(db, { limit = 75, seconds = 45, concurrency = 8 
   if (!(await acquire(db, seconds + 20))) return { skipped: true };
   try {
     const deadline = Date.now() + seconds * 1000;
+    const profile = await getProfile(db);
     // Oldest first. Skip companies with no supported board until their weekly retry.
     const queue = await all(db, `SELECT * FROM companies
       WHERE ats IS NULL OR ats<>'none' OR checked_at < ? ORDER BY checked_at LIMIT ?`, [Date.now() - 7 * DAY, limit]);
     let done = 0, changed = false;
     await Promise.all(Array.from({ length: concurrency }, async () => {
       while (queue.length && Date.now() < deadline) {
-        try { if (await scanCompany(db, queue.shift())) changed = true; } catch (e) { console.error(e.message); }
+        try { if (await scanCompany(db, queue.shift(), profile)) changed = true; } catch (e) { console.error(e.message); }
         done++;
       }
     }));

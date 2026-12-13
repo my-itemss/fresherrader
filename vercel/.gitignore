@@ -2,3 +2,8 @@ node_modules
 *.db*
 .vercel
 .env*
+agent/node_modules
+agent/state.json
+agent/shots
+agent/tmp
+agent/browser-data
